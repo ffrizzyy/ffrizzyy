@@ -23,11 +23,22 @@ jobs:
           USERNAME: ffrizzyy
           BRANCH_NAME: "main"
           UTC_OFFSET: 7
+          AUTO_PUSH: false
+
+      - name: Verify generated cards
+        run: |
+          for card in 0-profile-details 1-repos-per-language 2-most-commit-language 3-stats 4-productive-time; do
+            test -s "profile-summary-card-output/tokyonight/${card}.svg"
+          done
 
       - name: Commit generated cards
         run: |
+          if ! git diff --name-only --diff-filter=D --quiet -- profile-summary-card-output; then
+            echo "::error::Generated profile cards are missing; refusing to commit deletions."
+            exit 1
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add -A
+          git add -- profile-summary-card-output
           git diff --cached --quiet || git commit -m "chore: update profile stats"
           git push
