@@ -61,7 +61,7 @@
 
 <br/><br/>
 
-<img width="100%" src="https://github-readme-activity-graph.ashutosh-dwivedi0710.workers.dev/graph?username=ffrizzyy&bg_color=0d1117&color=36BCF7&line=36BCF7&point=ffffff&area=true&area_color=36BCF7&hide_border=true&radius=8" />
+<img width="100%" src="./activity-graph.svg" />
 
 <!-- ───────────── FOOTER ───────────── -->
 <img src="https://capsule-render.vercel.app/api?type=waving&color=0:0d1117,45:0b3d5c,100:36BCF7&height=120&section=footer&reversal=true" width="100%" />

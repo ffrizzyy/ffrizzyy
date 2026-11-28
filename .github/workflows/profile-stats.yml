@@ -2,8 +2,8 @@ name: Profile Stats
 
 on:
   schedule:
-    - cron: "0 */6 * * *"   # every 6 hours
-  workflow_dispatch:         # allows manual runs from the Actions tab
+    - cron: "0 0 * * *"
+  workflow_dispatch:
   push:
     branches: [main]
 
@@ -14,6 +14,28 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v4
+
+      - name: Checkout activity graph generator
+        uses: actions/checkout@v4
+        with:
+          repository: Ashutosh00710/github-readme-activity-graph
+          ref: ac2deae3056472010f5bf38906287edaa84b97d5
+          path: .activity-graph
+
+      - name: Generate activity graph
+        env:
+          TOKEN: ${{ secrets.PROFILE_TOKEN }}
+        run: |
+          npm ci --omit=dev --prefix .activity-graph
+          npm run build --prefix .activity-graph -- --types node
+          PORT=5100 node .activity-graph/dist/main.js &
+          server_pid=$!
+          trap 'kill "$server_pid"' EXIT
+          curl -fsS --retry 10 --retry-connrefused --retry-delay 1 "http://127.0.0.1:5100/graph?username=ffrizzyy&bg_color=0d1117&color=36BCF7&line=36BCF7&point=ffffff&area=true&area_color=36BCF7&hide_border=true&radius=8" -o activity-graph.svg
+          if grep -q "Can't fetch any contribution" activity-graph.svg; then
+            echo "::error::Failed to generate activity graph"
+            exit 1
+          fi
 
       - name: Generate summary cards
         uses: vn7n24fzkq/github-profile-summary-cards@release
@@ -31,14 +53,14 @@ jobs:
             test -s "profile-summary-card-output/tokyonight/${card}.svg"
           done
 
-      - name: Commit generated cards
+      - name: Commit generated stats
         run: |
-          if ! git diff --name-only --diff-filter=D --quiet -- profile-summary-card-output; then
-            echo "::error::Generated profile cards are missing; refusing to commit deletions."
+          if ! git diff --name-only --diff-filter=D --quiet -- profile-summary-card-output activity-graph.svg; then
+            echo "::error::Generated stats are missing; refusing to commit deletions."
             exit 1
           fi
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add -- profile-summary-card-output
+          git add -- activity-graph.svg profile-summary-card-output
           git diff --cached --quiet || git commit -m "chore: update profile stats"
           git push
